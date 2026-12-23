@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Private page</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#12051C;color:#fff;font:17px/1.5 system-ui,sans-serif}
+form{width:min(340px,86vw)}h1{font-size:24px;margin:0 0 18px}label{display:block;margin-bottom:6px}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #7a6a88}
+input{background:#fff;color:#170A3D}button{margin-top:12px;background:#FFD9A0;color:#2B0B3F;border:0;font-weight:600;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #FF6BD0;outline-offset:2px}p{min-height:26px;margin:12px 0 0}</style></head>
+<body><form id="f"><h1>This page is private</h1><label for="p">Password</label><input id="p" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required><button>Open</button><p id="m" role="status"></p></form>
+<script>
+const $=i=>document.getElementById(i);
+async function go(pw){
+  $('m').textContent='Opening...';let html;
+  try{
+    const r=await fetch('data.bin');if(!r.ok)throw new Error('net');
+    const b=new Uint8Array(await r.arrayBuffer()),c=crypto.subtle;
+    const k=await c.importKey('raw',new TextEncoder().encode(pw.trim()),'PBKDF2',false,['deriveKey']);
+    const a=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+    const z=await c.decrypt({name:'AES-GCM',iv:b.slice(16,28)},a,b.slice(28));
+    html=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }catch(e){$('m').textContent=e.name==='OperationError'?'That password did not work. Please try again.':'The page could not load. Check your connection or update your browser.';return}
+  document.open();document.write(html);document.close();
+}
+$('f').onsubmit=e=>{e.preventDefault();go($('p').value)};
+if(location.hash.length>1)go(decodeURIComponent(location.hash.slice(1)));
+</script></body></html>
