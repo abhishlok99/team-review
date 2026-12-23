@@ -12,7 +12,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #8FD6FF;outline-offse
   const $ = i => document.getElementById(i), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), C = crypto.subtle; let key = null;
   const keep = { get: () => { try { return sessionStorage.getItem('gate'); } catch { return null; } }, set: v => { try { v ? sessionStorage.setItem('gate', v) : sessionStorage.removeItem('gate'); } catch {} } };
   const open = async name => {
-    const r = await fetch0(name + '?v=' + 'HsQ9oqfrz1fgnyc5xZ25lw=='.replace(/\W/g, '')); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer());
+    const r = await fetch0(name + '?v=' + '2Ng5Cp5u71g22pUL/jgX7g=='.replace(/\W/g, '')); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer());
     const z = await C.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name) }, key, b.slice(12));
     return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip')), /webp/.test(name) ? { headers: { 'content-type': 'image/webp' } } : undefined);
   };
@@ -21,7 +21,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #8FD6FF;outline-offse
     $('m').textContent = 'Opening...'; let d;
     try {
       const k = await C.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-      key = await C.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un('HsQ9oqfrz1fgnyc5xZ25lw=='), iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      key = await C.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un('2Ng5Cp5u71g22pUL/jgX7g=='), iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       d = await (await open('core.bin')).json();
     } catch (e) { keep.set(''); $('m').textContent = e.name === 'OperationError' ? 'That password did not work. Please try again.' : 'The page could not load. Check your connection or update your browser.'; return; }
     keep.set(pw);
