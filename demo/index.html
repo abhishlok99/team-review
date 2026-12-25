@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Private page</title><link rel="icon" href="data:,">
+<style id="gate">body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#B0451D;color:#fff;font:18px/1.5 system-ui,sans-serif}
+form{width:min(360px,86vw)}h1{font-size:40px;line-height:1.02;letter-spacing:-.035em;font-weight:600;margin:0 0 28px}label{display:block;margin-bottom:8px}
+input,button{box-sizing:border-box;width:100%;font:inherit;min-height:56px;padding:0 20px;border-radius:99px;border:0}
+input{background:#fff;color:#081320}button{margin-top:12px;background:#081320;color:#fff;font-weight:600;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #8FD6FF;outline-offset:3px}p{min-height:54px;margin:16px 0 0}</style></head>
+<body><form id="f"><h1>This page is private.</h1><label for="p">Password</label><input id="p" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required><button>Open</button><p id="m" role="status"></p></form>
+<script>
+(() => {
+  const $ = i => document.getElementById(i), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), C = crypto.subtle; let key = null;
+  const keep = { get: () => { try { return sessionStorage.getItem('gate-demo'); } catch { return null; } }, set: v => { try { v ? sessionStorage.setItem('gate-demo', v) : sessionStorage.removeItem('gate-demo'); } catch {} } };
+  const open = async name => {
+    const r = await fetch0(name + '?v=' + 'IeU4qO+oYY1V7O75bkyRHg=='.replace(/\W/g, '')); if (!r.ok) throw new Error('net'); const b = new Uint8Array(await r.arrayBuffer());
+    const z = await C.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name) }, key, b.slice(12));
+    return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip')));
+  };
+  const fetch0 = window.fetch.bind(window);
+  const go = async pw => {
+    $('m').textContent = 'Opening...'; let d;
+    try {
+      const k = await C.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+      key = await C.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un('IeU4qO+oYY1V7O75bkyRHg=='), iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      d = await (await open('core.bin')).json();
+    } catch (e) { keep.set(''); $('m').textContent = e.name === 'OperationError' ? 'That password did not work. Please try again.' : 'The page could not load. Check your connection or update your browser.'; return; }
+    keep.set(pw);
+    const at = {}, put = (n, code) => at[n] = URL.createObjectURL(new Blob([code.replace(/@@([\w.-]+)@@/g, (m, x) => at[x])], { type: 'text/javascript' }));
+    for (const [n, code] of d.first) put(n, code); // in the order they need each other
+    const late = {}; window.__nz = n => late[n] = late[n] || open(n + '.bin').then(r => r.text()).then(t => import(put(n, t))).catch(e => { delete late[n]; throw e; });
+    const s = document.createElement('style'); s.textContent = d.css; document.head.append(s); $('gate').remove();
+    document.body.innerHTML = d.body; document.title = d.title; scrollTo(0, 0);
+    const b = document.createElement('script'); b.textContent = d.boot; document.head.append(b);
+    import(at['app.js']).catch(e => dispatchEvent(new ErrorEvent('error', { message: String(e) })));
+  };
+  $('f').onsubmit = e => { e.preventDefault(); go($('p').value.trim().toLowerCase()); };
+  const was = keep.get(); if (was) go(was);
+})();
+</script></body></html>
